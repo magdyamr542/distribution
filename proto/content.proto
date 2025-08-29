@@ -1,0 +1,263 @@
+syntax = "proto3";
+
+package com.gitos.api.content;
+option java_package = "com.gitos.api.content";
+option go_package = "github.com/distribution/distribution/v3/internal/gen/contentpb;contentpb";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+/**
+ * Digest string format follows the common "<algo>:<hex>" convention,
+ * e.g. "sha256:44136fa3...".
+ */
+message Digest {
+  string value = 1;
+}
+
+/** A logical bucket/namespace (OCI: repository). */
+message Scope {
+  // e.g., "library/ubuntu" (OCI) or "projectA/artifacts" (generic).
+  string namespace = 1;
+  // Optional tenant/account for multi-tenancy isolation.
+  string tenant = 2;
+}
+
+/** Simple byte range (offset in bytes, length in bytes). */
+message ByteRange {
+  uint64 offset = 1;  // zero-based
+  uint64 length = 2;  // 0 means "to EOF"
+}
+
+/** Key/value metadata, kept small and indexable. */
+message Metadata {
+  map<string, string> labels = 1;       // short, indexable keys
+  map<string, string> annotations = 2;  // free-form
+}
+
+/** Descriptor for any stored object (modeled after OCI). */
+message Descriptor {
+  string media_type = 1;          // MIME (e.g., application/gzip, image/jpeg)
+  Digest digest = 2;              // content address
+  uint64 size = 3;                // bytes
+  Metadata meta = 4;              // optional labels/annotations
+  repeated string urls = 5;       // optional external locations
+}
+
+/** Immutable object metadata returned by Stat/Head/Commit. */
+message ObjectMeta {
+  Scope scope = 1;
+  Descriptor desc = 2;
+  google.protobuf.Timestamp created_at = 3;
+  // Optional filename/title (mirrors org.opencontainers.image.title).
+  string display_name = 4;
+}
+
+/** A human/CI-friendly name pointing at a digest (like a tag or key). */
+message NamedRef {
+  Scope scope = 1;
+  // e.g., "releases/2025-08-24/report.pdf" or "v1.2.3"
+  string name = 2;
+  Digest target = 3;  // the digest it points to
+  string media_type = 4;  // of the target, for quick filtering
+  Metadata meta = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+/** Pagination helpers. */
+message PageRequest { uint32 page_size = 1; string page_token = 2; }
+message PageResponse { string next_page_token = 1; }
+
+
+/* ===================== Upload (resumable & one-shot) ===================== */
+
+/** Start a resumable upload session. */
+message BeginUploadRequest {
+  Scope scope = 1;
+  string media_type = 2;
+  // Optional integrity: server verifies digest(data) == expected_digest.
+  Digest expected_digest = 3;
+  // Optional display name (filename) for UI purposes.
+  string display_name = 4;
+  Metadata meta = 5;
+  // Optional idempotency key, if provided and an upload session with that key was already created, it's returned.
+  string idempotency_key = 6;
+}
+
+message BeginUploadResponse {
+  Scope scope = 1;
+  string upload_id = 2;
+  google.protobuf.Timestamp expires_at = 3;
+  uint64 committed_size = 4;
+}
+
+/** Client→Server streaming write of bytes into an upload session. */
+message WriteChunkRequest {
+  Scope scope = 1;
+  string upload_id = 2;
+  bytes data = 3;               
+  uint32 chunk_number = 4;       
+}
+message WriteChunkResponse {
+  Scope scope = 1;
+  string upload_id = 2;
+  uint64 committed_size = 3;    // server-acknowledged size
+}
+
+/** Finalize the upload; server seals the object and returns its ObjectMeta. */
+message CommitUploadRequest {
+  Scope scope = 1;
+  string upload_id = 2;
+}
+message CommitUploadResponse { ObjectMeta object = 1; }
+
+/** Abort and discard a pending upload session. */
+message AbortUploadRequest {
+  Scope scope = 1;
+  string upload_id = 2; 
+}
+
+/** Convenience one-shot upload for small objects (no session). */
+message PutObjectRequest {
+  Scope scope = 1;
+  string media_type = 2;
+  bytes data = 3;
+  // Optional integrity: server verifies digest(data) == expected_digest.
+  Digest expected_digest = 4;
+  string display_name = 5;
+  Metadata meta = 6;
+}
+message PutObjectResponse { ObjectMeta object = 1; }
+
+/* ===================== Download / Read ===================== */
+
+/** Request an object by digest (preferred) or by named reference. */
+message GetObjectRequest {
+  Scope scope = 1;
+  ObjectLocator locator = 2;
+  // Optional byte range; if unset, full object is streamed.
+  ByteRange range = 3;
+}
+message GetObjectChunk {
+  bytes data = 1;
+  // Set on the first chunk for convenience.
+  ObjectMeta object = 2;
+}
+
+/** Metadata-only (existence check / HEAD). */
+message HeadObjectRequest {
+  Scope scope = 1;
+  ObjectLocator locator = 2;
+}
+message HeadObjectResponse { ObjectMeta object = 1; }
+
+
+message ObjectLocator {
+  oneof locator {
+    Digest digest = 1;
+    string name = 2; // resolves NamedRef -> digest
+  }
+}
+
+
+/* ===================== Listing / Query / Delete ===================== */
+
+message ListObjectsRequest {
+  Scope scope = 1;
+  // Optional prefix filter on annotations or display_name.
+  optional string name_prefix = 2;       // e.g., "logs/2025-08-"
+  optional string media_type_prefix = 3; // e.g., "application/gzip"
+  optional uint64 min_size = 4;
+  optional uint64 max_size = 5;
+  map<string,string> label_selector = 6; // exact matches
+  PageRequest page = 7;
+}
+message ListObjectsResponse {
+  repeated ObjectMeta objects = 1;
+  PageResponse page = 2;
+}
+
+/** Delete by digest or name. Deleting a NamedRef does not delete the object. */
+message DeleteObjectRequest {
+  Scope scope = 1;
+  ObjectLocator locator = 2;
+  // Force delete immutable content (admins only); otherwise only GC when unreferenced.
+  bool hard_delete = 3;
+}
+message DeleteObjectResponse {
+  bool deleted_content = 1;  // true if the content blob was removed
+  bool deleted_named_ref = 2;
+}
+
+/* ===================== Named references (tags/keys) ===================== */
+
+/** Create or update a name -> digest pointer (idempotent). */
+message PutNamedRefRequest {
+  Scope scope = 1;
+  string name = 2;
+  Digest target = 3;
+  string media_type = 4;
+  Metadata meta = 5;
+}
+message PutNamedRefResponse { NamedRef ref = 1; }
+
+message GetNamedRefRequest { Scope scope = 1; string name = 2; }
+message GetNamedRefResponse { NamedRef ref = 1; }
+
+message ListNamedRefsRequest {
+  Scope scope = 1;
+  optional string prefix = 2;          // list names starting with prefix
+  PageRequest page = 3;
+}
+message ListNamedRefsResponse {
+  repeated NamedRef refs = 1;
+  PageResponse page = 2;
+}
+
+message DeleteNamedRefRequest { Scope scope = 1; string name = 2; }
+
+
+/* ===================== Errors ===================== */
+/*
+Use canonical gRPC status codes. For richer semantics, servers may attach
+google.rpc.ErrorInfo with "reason" values like:
+- OBJECT_NOT_FOUND, NAMED_REF_NOT_FOUND
+- DIGEST_MISMATCH
+- UPLOAD_NOT_FOUND, UPLOAD_CONFLICT
+- RANGE_NOT_SATISFIABLE
+- UNAUTHORIZED, PERMISSION_DENIED
+- UNSUPPORTED_MEDIA_TYPE
+- QUOTA_EXCEEDED, RATE_LIMITED
+*/
+
+/* ===================== Service ===================== */
+
+service ContentService {
+  // Resumable upload lifecycle.
+  rpc BeginUpload(BeginUploadRequest) returns (BeginUploadResponse);
+  rpc WriteChunk(stream WriteChunkRequest) returns (WriteChunkResponse);
+  rpc CommitUpload(CommitUploadRequest) returns (CommitUploadResponse);
+  rpc AbortUpload(AbortUploadRequest) returns (google.protobuf.Empty);
+
+  // One-shot upload for small objects.
+  rpc PutObject(PutObjectRequest) returns (PutObjectResponse);
+
+  // Download / stream (server streaming); supports range reads.
+  rpc GetObject(GetObjectRequest) returns (stream GetObjectChunk);
+
+  // Metadata/HEAD (existence + size/media_type/digest).
+  rpc HeadObject(HeadObjectRequest) returns (HeadObjectResponse);
+
+  // Search/list content or named references with pagination.
+  rpc ListObjects(ListObjectsRequest) returns (ListObjectsResponse);
+
+  // Delete objects or named refs (GC policy is server-defined).
+  rpc DeleteObject(DeleteObjectRequest) returns (DeleteObjectResponse);
+
+  // Named reference management (tags/keys).
+  rpc PutNamedRef(PutNamedRefRequest) returns (PutNamedRefResponse);
+  rpc GetNamedRef(GetNamedRefRequest) returns (GetNamedRefResponse);
+  rpc ListNamedRefs(ListNamedRefsRequest) returns (ListNamedRefsResponse);
+  rpc DeleteNamedRef(DeleteNamedRefRequest) returns (google.protobuf.Empty);
+}
+
