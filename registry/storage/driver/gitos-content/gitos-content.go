@@ -3,6 +3,7 @@ package gitoscontent
 import (
 	"bytes"
 	"context"
+	"crypto/aes"
 	"errors"
 	"fmt"
 	"io"
@@ -64,13 +65,14 @@ type driver struct {
 	rootDirectory string
 
 	// For managing upload sessions
-	uploadSessions map[string]*uploadSession
+	uploadSessions map[int64]*uploadSession
 	sessionMutex   sync.RWMutex
 }
 
 type uploadSession struct {
-	uploadID   string
+	uploadID   int64
 	chunkCount uint32
+	path       string
 	buffer     *bytes.Buffer
 }
 
@@ -174,7 +176,7 @@ func New(ctx context.Context, params DriverParameters) (*Driver, error) {
 		tenant:         params.Tenant,
 		chunkSize:      params.ChunkSize,
 		rootDirectory:  params.RootDirectory,
-		uploadSessions: make(map[string]*uploadSession),
+		uploadSessions: make(map[int64]*uploadSession),
 	}
 
 	return &Driver{
@@ -209,28 +211,99 @@ func (d *driver) scope() *contentpb.Scope {
 	}
 }
 
+func unencryptedLengthMetadata(len int64) *contentpb.Metadata {
+	return &contentpb.Metadata{
+		Annotations: map[string]string{
+			"unencryptedLength": strconv.FormatInt(len, 10),
+		},
+	}
+}
+
+func encryptedMetadata(blockSize int) *contentpb.Metadata {
+	return &contentpb.Metadata{
+		Annotations: map[string]string{
+			"gitos.oci.encryption.enabled":   "true",
+			"gitos.oci.encryption.blockSize": strconv.FormatInt(int64(blockSize), 10),
+		},
+	}
+}
+
+func isEncrypted(md *contentpb.Metadata) bool {
+	return md != nil && md.Annotations != nil && md.Annotations["gitos.oci.encryption.enabled"] == "true"
+}
+
+func parseEncryptedBlockSize(md *contentpb.Metadata) (int, error) {
+	if !isEncrypted(md) {
+		return 0, nil
+	}
+	blockSizeStr, ok := md.Annotations["gitos.oci.encryption.blockSize"]
+	if !ok {
+		return 0, nil
+	}
+	blockSize, err := strconv.ParseInt(blockSizeStr, 0, 0)
+	if err != nil {
+		return 0, err
+	}
+	return int(blockSize), nil
+}
+
+func parseUnencryptedLength(md *contentpb.Metadata) (int64, error) {
+	if md == nil {
+		return 0, fmt.Errorf("nil metadata")
+	}
+	if md.Annotations == nil {
+		return 0, fmt.Errorf("no annotations")
+	}
+	lStr, ok := md.Annotations["unencryptedLength"]
+	if !ok {
+		return 0, fmt.Errorf("no 'unencryptedLength' key in the annotations")
+	}
+	len, err := strconv.ParseInt(lStr, 0, 0)
+	if err != nil {
+		return 0, err
+	}
+	return len, nil
+}
+
 // PutContent stores the []byte content at a location designated by "path"
-func (d *driver) PutContent(ctx context.Context, path string, contents []byte) error {
+func (d *driver) PutContent(ctx context.Context, path string, content []byte) error {
+
+	// Check if path has an object already, if this is the case. Delete it after putting this.
+	oldObjectAtPath, headErr := d.client.HeadObject(ctx, &contentpb.HeadObjectRequest{
+		Scope: d.scope(),
+		Locator: &contentpb.ObjectLocator{
+			Locator: &contentpb.ObjectLocator_Name{
+				Name: path,
+			},
+		},
+	})
+
+	encrypted, err := encryptWithStreamEncryptor(content)
+	if err != nil {
+		return fmt.Errorf("failed to encrypt content: %w", err)
+	}
+	md := unencryptedLengthMetadata(int64(len(content)))
 	putReq := &contentpb.PutObjectRequest{
 		Scope:       d.scope(),
 		MediaType:   "application/octet-stream",
-		Data:        contents,
+		Data:        encrypted,
 		DisplayName: path,
+		Meta:        md,
+		Name:        &path,
 	}
 	resp, err := d.client.PutObject(ctx, putReq)
 	if err != nil {
 		return d.parseError(path, err, fmt.Sprintf("PutObject at %s", path))
 	}
 
-	refReq := &contentpb.PutNamedRefRequest{
-		Scope:     d.scope(),
-		MediaType: "application/octet-stream",
-		Name:      path,
-		Target:    resp.Object.Desc.Digest,
-	}
-	_, err = d.client.PutNamedRef(ctx, refReq)
-	if err != nil {
-		return d.parseError(path, err, fmt.Sprintf("PutNamedRef at %s for %s", path, resp.Object.Desc.Digest))
+	if headErr == nil && oldObjectAtPath.Object.Desc.Digest.Value != resp.Object.Desc.Digest.Value {
+		_, deleteOldObjectErr := d.client.DeleteObject(ctx, &contentpb.DeleteObjectRequest{
+			Scope:  d.scope(),
+			Digest: oldObjectAtPath.Object.Desc.Digest,
+		})
+		if deleteOldObjectErr != nil {
+			fmt.Printf("Error deleting old object at path %s with digest %s\n", path, oldObjectAtPath.Object.Desc.Digest.Value)
+		}
 	}
 
 	return nil
@@ -270,17 +343,18 @@ func (d *driver) Reader(ctx context.Context, path string, offset int64) (io.Read
 	return &streamReader{
 		stream:       stream,
 		firstMessage: firstMsg, // Store for later reading
-
 	}, nil
 }
 
 // streamReader wraps the gRPC stream as an io.ReadCloser
 type streamReader struct {
 	stream       contentpb.ContentService_GetObjectClient
-	buffer       []byte
-	eof          bool
 	firstMessage *contentpb.GetObjectChunk
 	firstRead    bool
+	eof          bool
+	buffer       []byte
+	decryptor    *FileEncryptor
+	ivExtracted  bool
 }
 
 func (sr *streamReader) Read(p []byte) (int, error) {
@@ -290,7 +364,6 @@ func (sr *streamReader) Read(p []byte) (int, error) {
 	}
 
 	if len(sr.buffer) == 0 {
-
 		var chunk *contentpb.GetObjectChunk
 		var err error
 
@@ -308,7 +381,29 @@ func (sr *streamReader) Read(p []byte) (int, error) {
 		if err != nil {
 			return 0, err
 		}
-		sr.buffer = chunk.Data
+
+		chunkData := chunk.Data
+
+		// Extract IV from first chunk
+		if !sr.ivExtracted {
+			if len(chunkData) < aes.BlockSize {
+				return 0, fmt.Errorf("first chunk too small to contain IV")
+			}
+
+			iv := chunkData[:aes.BlockSize]
+			chunkData = chunkData[aes.BlockSize:]
+
+			sr.decryptor, err = NewFileDecryptor(iv)
+			if err != nil {
+				return 0, fmt.Errorf("failed to create decryptor: %w", err)
+			}
+			sr.ivExtracted = true
+		}
+
+		// Decrypt this chunk as part of continuous stream
+		if len(chunkData) > 0 {
+			sr.buffer = sr.decryptor.Decrypt(chunkData)
+		}
 	}
 
 	n := copy(p, sr.buffer)
@@ -334,12 +429,25 @@ func (d *driver) Writer(ctx context.Context, path string, appendMode bool) (stor
 		}
 	}
 
+	encryptor, err := NewFileEncryptor()
+	if err != nil {
+		return nil, err
+	}
+
+	var existingUploadId *int64
+	for _, session := range d.uploadSessions {
+		if session.path == path {
+			existingUploadId = &session.uploadID
+		}
+	}
+
 	// Begin upload session
 	req := &contentpb.BeginUploadRequest{
-		Scope:          d.scope(),
-		MediaType:      "application/octet-stream",
-		IdempotencyKey: path,
-		DisplayName:    path,
+		Scope:       d.scope(),
+		MediaType:   "application/octet-stream",
+		DisplayName: path,
+		Meta:        encryptedMetadata(aes.BlockSize),
+		UploadId:    existingUploadId,
 	}
 
 	resp, err := d.client.BeginUpload(ctx, req)
@@ -347,8 +455,22 @@ func (d *driver) Writer(ctx context.Context, path string, appendMode bool) (stor
 		return nil, d.parseError(path, err, fmt.Sprintf("BeginUpload with idempotency key %s", path))
 	}
 
+	size := resp.CommittedSize
+	if isEncrypted(resp.Meta) {
+		blockSize, err := parseEncryptedBlockSize(req.Meta)
+		if err != nil {
+			return nil, d.parseError(path, err, fmt.Sprintf("parseEncryptedBlockSize from metadata of upload session with idempotency key %s", path))
+		}
+		if size != 0 {
+			size -= uint64(blockSize) // We prepended an IV block before. Don't include its size.
+		}
+	} else {
+		fmt.Printf("Is not encrypted with md %v\n", resp.Meta)
+	}
+
 	session := &uploadSession{
 		uploadID: resp.UploadId,
+		path:     path,
 		buffer:   &bytes.Buffer{},
 	}
 
@@ -357,28 +479,30 @@ func (d *driver) Writer(ctx context.Context, path string, appendMode bool) (stor
 	d.sessionMutex.Unlock()
 
 	return &writer{
-		ctx:      ctx,
-		driver:   d,
-		path:     path,
-		name:     path,
-		size:     int64(resp.CommittedSize),
-		scope:    resp.Scope,
-		uploadID: resp.UploadId,
-		session:  session,
+		ctx:       ctx,
+		driver:    d,
+		path:      path,
+		name:      path,
+		size:      int64(size),
+		scope:     resp.Scope,
+		uploadID:  resp.UploadId,
+		session:   session,
+		encryptor: encryptor,
 	}, nil
 }
 
 // writer implements storagedriver.FileWriter
 type writer struct {
-	ctx      context.Context
-	driver   *driver
-	path     string
-	uploadID string
-	scope    *contentpb.Scope
-	name     string
-	session  *uploadSession
-	size     int64
-	closed   bool
+	ctx       context.Context
+	driver    *driver
+	path      string
+	uploadID  int64
+	scope     *contentpb.Scope
+	name      string
+	session   *uploadSession
+	size      int64
+	closed    bool
+	encryptor *FileEncryptor
 }
 
 func (w *writer) Write(p []byte) (int, error) {
@@ -386,8 +510,8 @@ func (w *writer) Write(p []byte) (int, error) {
 		return 0, errors.New("writer is closed")
 	}
 
-	n, err := w.session.buffer.Write(p)
-	w.size += int64(n)
+	n, err := w.session.buffer.Write(p) // Write original data to buffer (NOT encrypted yet)
+	w.size += int64(n)                  // Track original data size
 
 	// Flush if buffer is large enough
 	if w.session.buffer.Len() >= w.driver.chunkSize {
@@ -404,17 +528,30 @@ func (w *writer) flush() error {
 		return nil
 	}
 
-	data := make([]byte, w.session.buffer.Len())
-	copy(data, w.session.buffer.Bytes())
+	// Get the plaintext data from buffer
+	plaintextData := make([]byte, w.session.buffer.Len())
+	copy(plaintextData, w.session.buffer.Bytes())
 	w.session.buffer.Reset()
+
+	// Encrypt this chunk as part of the continuous stream
+	encryptedData := w.encryptor.Encrypt(plaintextData)
+
 	w.session.chunkCount++
+
+	// For the first chunk, prepend the IV
+	var dataToSend []byte
+	if w.session.chunkCount == 1 {
+		dataToSend = append(w.encryptor.GetIV(), encryptedData...)
+	} else {
+		dataToSend = encryptedData
+	}
 
 	// For simplicity, we'll send chunks one by one
 	// In a real implementation, you'd want to use the streaming WriteChunk
 	req := &contentpb.WriteChunkRequest{
 		Scope:       w.scope,
 		UploadId:    w.uploadID,
-		Data:        data,
+		Data:        dataToSend,
 		ChunkNumber: w.session.chunkCount,
 	}
 
@@ -467,22 +604,14 @@ func (w *writer) Commit(ctx context.Context) error {
 	if err := w.Close(); err != nil {
 		return err
 	}
-
+	md := unencryptedLengthMetadata(w.Size())
 	req := &contentpb.CommitUploadRequest{
 		Scope:    w.scope,
 		UploadId: w.uploadID,
+		Meta:     md,
+		Name:     &w.name,
 	}
-	commitRes, err := w.driver.client.CommitUpload(ctx, req)
-
-	if err == nil {
-		refReq := &contentpb.PutNamedRefRequest{
-			Scope:     w.scope,
-			MediaType: "application/octet-stream",
-			Name:      w.name,
-			Target:    commitRes.Object.Desc.Digest,
-		}
-		_, err = w.driver.client.PutNamedRef(ctx, refReq)
-	}
+	_, err := w.driver.client.CommitUpload(ctx, req)
 
 	w.driver.sessionMutex.Lock()
 	delete(w.driver.uploadSessions, w.uploadID)
@@ -501,10 +630,7 @@ func (d *driver) Stat(ctx context.Context, path string) (storagedriver.FileInfo,
 	}
 
 	req := &contentpb.HeadObjectRequest{
-		Scope: &contentpb.Scope{
-			Namespace: d.namespace,
-			Tenant:    d.tenant,
-		},
+		Scope: d.scope(),
 		Locator: &contentpb.ObjectLocator{
 			Locator: &contentpb.ObjectLocator_Name{
 				Name: path,
@@ -517,11 +643,16 @@ func (d *driver) Stat(ctx context.Context, path string) (storagedriver.FileInfo,
 		return nil, d.parseError(path, err, fmt.Sprintf("HeadObject with name %s", path))
 	}
 
+	lenUnencrypted, err := parseUnencryptedLength(resp.Object.Desc.Meta)
+	if err != nil {
+		return nil, d.parseError(path, err, fmt.Sprintf("parseUnencryptedLength with name %s", path))
+	}
+
 	return storagedriver.FileInfoInternal{
 		FileInfoFields: storagedriver.FileInfoFields{
 			Path:    path,
 			IsDir:   false,
-			Size:    int64(resp.Object.Desc.Size),
+			Size:    lenUnencrypted,
 			ModTime: resp.Object.CreatedAt.AsTime(),
 		},
 	}, nil
@@ -597,8 +728,8 @@ func (d *driver) Move(ctx context.Context, sourcePath, destPath string) error {
 func (d *driver) Delete(ctx context.Context, path string) error {
 	for {
 		rfs, err := d.client.ListNamedRefs(ctx, &contentpb.ListNamedRefsRequest{
-			Scope:  d.scope(),
-			Prefix: &path,
+			Scope:      d.scope(),
+			NamePrefix: &path,
 		})
 		if err != nil {
 			return fmt.Errorf("failed getting named refs with prefix %s: %w", path, err)
@@ -614,6 +745,13 @@ func (d *driver) Delete(ctx context.Context, path string) error {
 			})
 			if err != nil {
 				return fmt.Errorf("failed deleting named ref with name %s: %w", rf.Name, err)
+			}
+			_, err = d.client.DeleteObject(ctx, &contentpb.DeleteObjectRequest{
+				Scope:  d.scope(),
+				Digest: rf.Target,
+			})
+			if err != nil {
+				return fmt.Errorf("failed deleting object behind named ref with name %s: %w", rf.Name, err)
 			}
 		}
 	}

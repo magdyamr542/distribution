@@ -52,8 +52,8 @@ type ContentServiceClient interface {
 	HeadObject(ctx context.Context, in *HeadObjectRequest, opts ...grpc.CallOption) (*HeadObjectResponse, error)
 	// Search/list content or named references with pagination.
 	ListObjects(ctx context.Context, in *ListObjectsRequest, opts ...grpc.CallOption) (*ListObjectsResponse, error)
-	// Delete objects or named refs (GC policy is server-defined).
-	DeleteObject(ctx context.Context, in *DeleteObjectRequest, opts ...grpc.CallOption) (*DeleteObjectResponse, error)
+	// Delete objects (GC policy is server-defined). For now not implemented.
+	DeleteObject(ctx context.Context, in *DeleteObjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Named reference management (tags/keys).
 	PutNamedRef(ctx context.Context, in *PutNamedRefRequest, opts ...grpc.CallOption) (*PutNamedRefResponse, error)
 	GetNamedRef(ctx context.Context, in *GetNamedRefRequest, opts ...grpc.CallOption) (*GetNamedRefResponse, error)
@@ -161,9 +161,9 @@ func (c *contentServiceClient) ListObjects(ctx context.Context, in *ListObjectsR
 	return out, nil
 }
 
-func (c *contentServiceClient) DeleteObject(ctx context.Context, in *DeleteObjectRequest, opts ...grpc.CallOption) (*DeleteObjectResponse, error) {
+func (c *contentServiceClient) DeleteObject(ctx context.Context, in *DeleteObjectRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeleteObjectResponse)
+	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, ContentService_DeleteObject_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -228,8 +228,8 @@ type ContentServiceServer interface {
 	HeadObject(context.Context, *HeadObjectRequest) (*HeadObjectResponse, error)
 	// Search/list content or named references with pagination.
 	ListObjects(context.Context, *ListObjectsRequest) (*ListObjectsResponse, error)
-	// Delete objects or named refs (GC policy is server-defined).
-	DeleteObject(context.Context, *DeleteObjectRequest) (*DeleteObjectResponse, error)
+	// Delete objects (GC policy is server-defined). For now not implemented.
+	DeleteObject(context.Context, *DeleteObjectRequest) (*emptypb.Empty, error)
 	// Named reference management (tags/keys).
 	PutNamedRef(context.Context, *PutNamedRefRequest) (*PutNamedRefResponse, error)
 	GetNamedRef(context.Context, *GetNamedRefRequest) (*GetNamedRefResponse, error)
@@ -269,7 +269,7 @@ func (UnimplementedContentServiceServer) HeadObject(context.Context, *HeadObject
 func (UnimplementedContentServiceServer) ListObjects(context.Context, *ListObjectsRequest) (*ListObjectsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListObjects not implemented")
 }
-func (UnimplementedContentServiceServer) DeleteObject(context.Context, *DeleteObjectRequest) (*DeleteObjectResponse, error) {
+func (UnimplementedContentServiceServer) DeleteObject(context.Context, *DeleteObjectRequest) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteObject not implemented")
 }
 func (UnimplementedContentServiceServer) PutNamedRef(context.Context, *PutNamedRefRequest) (*PutNamedRefResponse, error) {

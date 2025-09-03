@@ -65,8 +65,7 @@ message NamedRef {
 }
 
 /** Pagination helpers. */
-message PageRequest { uint32 page_size = 1; string page_token = 2; }
-message PageResponse { string next_page_token = 1; }
+message PageRequest { int32 limit = 1; int32 offset = 2; }
 
 
 /* ===================== Upload (resumable & one-shot) ===================== */
@@ -80,41 +79,44 @@ message BeginUploadRequest {
   // Optional display name (filename) for UI purposes.
   string display_name = 4;
   Metadata meta = 5;
-  // Optional idempotency key, if provided and an upload session with that key was already created, it's returned.
-  string idempotency_key = 6;
+  // Optional, if provided and an upload session with that id was already created, it's returned.
+  optional int64 upload_id = 6;
 }
 
 message BeginUploadResponse {
   Scope scope = 1;
-  string upload_id = 2;
+  int64 upload_id = 2;
   google.protobuf.Timestamp expires_at = 3;
   uint64 committed_size = 4;
+  Metadata meta = 5;
 }
 
 /** Client→Server streaming write of bytes into an upload session. */
 message WriteChunkRequest {
   Scope scope = 1;
-  string upload_id = 2;
+  int64 upload_id = 2;
   bytes data = 3;               
   uint32 chunk_number = 4;       
 }
 message WriteChunkResponse {
   Scope scope = 1;
-  string upload_id = 2;
+  int64 upload_id = 2;
   uint64 committed_size = 3;    // server-acknowledged size
 }
 
 /** Finalize the upload; server seals the object and returns its ObjectMeta. */
 message CommitUploadRequest {
   Scope scope = 1;
-  string upload_id = 2;
+  int64 upload_id = 2;
+  Metadata meta = 3;
+  optional string name = 7; // if provided, creates a NamedRef to this object
 }
 message CommitUploadResponse { ObjectMeta object = 1; }
 
 /** Abort and discard a pending upload session. */
 message AbortUploadRequest {
   Scope scope = 1;
-  string upload_id = 2; 
+  int64 upload_id = 2; 
 }
 
 /** Convenience one-shot upload for small objects (no session). */
@@ -126,6 +128,7 @@ message PutObjectRequest {
   Digest expected_digest = 4;
   string display_name = 5;
   Metadata meta = 6;
+  optional string name = 7; // if provided, creates a NamedRef to this object
 }
 message PutObjectResponse { ObjectMeta object = 1; }
 
@@ -174,19 +177,12 @@ message ListObjectsRequest {
 }
 message ListObjectsResponse {
   repeated ObjectMeta objects = 1;
-  PageResponse page = 2;
 }
 
 /** Delete by digest or name. Deleting a NamedRef does not delete the object. */
 message DeleteObjectRequest {
   Scope scope = 1;
-  ObjectLocator locator = 2;
-  // Force delete immutable content (admins only); otherwise only GC when unreferenced.
-  bool hard_delete = 3;
-}
-message DeleteObjectResponse {
-  bool deleted_content = 1;  // true if the content blob was removed
-  bool deleted_named_ref = 2;
+  Digest digest = 2;
 }
 
 /* ===================== Named references (tags/keys) ===================== */
@@ -202,16 +198,16 @@ message PutNamedRefRequest {
 message PutNamedRefResponse { NamedRef ref = 1; }
 
 message GetNamedRefRequest { Scope scope = 1; string name = 2; }
+
 message GetNamedRefResponse { NamedRef ref = 1; }
 
 message ListNamedRefsRequest {
   Scope scope = 1;
-  optional string prefix = 2;          // list names starting with prefix
+  optional string name_prefix = 2;          // list names starting with prefix
   PageRequest page = 3;
 }
 message ListNamedRefsResponse {
   repeated NamedRef refs = 1;
-  PageResponse page = 2;
 }
 
 message DeleteNamedRefRequest { Scope scope = 1; string name = 2; }
@@ -251,8 +247,8 @@ service ContentService {
   // Search/list content or named references with pagination.
   rpc ListObjects(ListObjectsRequest) returns (ListObjectsResponse);
 
-  // Delete objects or named refs (GC policy is server-defined).
-  rpc DeleteObject(DeleteObjectRequest) returns (DeleteObjectResponse);
+  // Delete objects (GC policy is server-defined). For now not implemented.
+  rpc DeleteObject(DeleteObjectRequest) returns (google.protobuf.Empty);
 
   // Named reference management (tags/keys).
   rpc PutNamedRef(PutNamedRefRequest) returns (PutNamedRefResponse);

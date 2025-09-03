@@ -467,8 +467,8 @@ func (x *NamedRef) GetCreatedAt() *timestamppb.Timestamp {
 // * Pagination helpers.
 type PageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	PageSize      uint32                 `protobuf:"varint,1,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	PageToken     string                 `protobuf:"bytes,2,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -503,62 +503,18 @@ func (*PageRequest) Descriptor() ([]byte, []int) {
 	return file_content_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *PageRequest) GetPageSize() uint32 {
+func (x *PageRequest) GetLimit() int32 {
 	if x != nil {
-		return x.PageSize
+		return x.Limit
 	}
 	return 0
 }
 
-func (x *PageRequest) GetPageToken() string {
+func (x *PageRequest) GetOffset() int32 {
 	if x != nil {
-		return x.PageToken
+		return x.Offset
 	}
-	return ""
-}
-
-type PageResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NextPageToken string                 `protobuf:"bytes,1,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PageResponse) Reset() {
-	*x = PageResponse{}
-	mi := &file_content_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PageResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PageResponse) ProtoMessage() {}
-
-func (x *PageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PageResponse.ProtoReflect.Descriptor instead.
-func (*PageResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *PageResponse) GetNextPageToken() string {
-	if x != nil {
-		return x.NextPageToken
-	}
-	return ""
+	return 0
 }
 
 // * Start a resumable upload session.
@@ -571,15 +527,15 @@ type BeginUploadRequest struct {
 	// Optional display name (filename) for UI purposes.
 	DisplayName string    `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	Meta        *Metadata `protobuf:"bytes,5,opt,name=meta,proto3" json:"meta,omitempty"`
-	// Optional idempotency key, if provided and an upload session with that key was already created, it's returned.
-	IdempotencyKey string `protobuf:"bytes,6,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Optional, if provided and an upload session with that id was already created, it's returned.
+	UploadId      *int64 `protobuf:"varint,6,opt,name=upload_id,json=uploadId,proto3,oneof" json:"upload_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BeginUploadRequest) Reset() {
 	*x = BeginUploadRequest{}
-	mi := &file_content_proto_msgTypes[9]
+	mi := &file_content_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -591,7 +547,7 @@ func (x *BeginUploadRequest) String() string {
 func (*BeginUploadRequest) ProtoMessage() {}
 
 func (x *BeginUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[9]
+	mi := &file_content_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -604,7 +560,7 @@ func (x *BeginUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginUploadRequest.ProtoReflect.Descriptor instead.
 func (*BeginUploadRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{9}
+	return file_content_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *BeginUploadRequest) GetScope() *Scope {
@@ -642,26 +598,27 @@ func (x *BeginUploadRequest) GetMeta() *Metadata {
 	return nil
 }
 
-func (x *BeginUploadRequest) GetIdempotencyKey() string {
-	if x != nil {
-		return x.IdempotencyKey
+func (x *BeginUploadRequest) GetUploadId() int64 {
+	if x != nil && x.UploadId != nil {
+		return *x.UploadId
 	}
-	return ""
+	return 0
 }
 
 type BeginUploadResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	UploadId      string                 `protobuf:"bytes,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	UploadId      int64                  `protobuf:"varint,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
 	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	CommittedSize uint64                 `protobuf:"varint,4,opt,name=committed_size,json=committedSize,proto3" json:"committed_size,omitempty"`
+	Meta          *Metadata              `protobuf:"bytes,5,opt,name=meta,proto3" json:"meta,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *BeginUploadResponse) Reset() {
 	*x = BeginUploadResponse{}
-	mi := &file_content_proto_msgTypes[10]
+	mi := &file_content_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -673,7 +630,7 @@ func (x *BeginUploadResponse) String() string {
 func (*BeginUploadResponse) ProtoMessage() {}
 
 func (x *BeginUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[10]
+	mi := &file_content_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -686,7 +643,7 @@ func (x *BeginUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BeginUploadResponse.ProtoReflect.Descriptor instead.
 func (*BeginUploadResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{10}
+	return file_content_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *BeginUploadResponse) GetScope() *Scope {
@@ -696,11 +653,11 @@ func (x *BeginUploadResponse) GetScope() *Scope {
 	return nil
 }
 
-func (x *BeginUploadResponse) GetUploadId() string {
+func (x *BeginUploadResponse) GetUploadId() int64 {
 	if x != nil {
 		return x.UploadId
 	}
-	return ""
+	return 0
 }
 
 func (x *BeginUploadResponse) GetExpiresAt() *timestamppb.Timestamp {
@@ -717,11 +674,18 @@ func (x *BeginUploadResponse) GetCommittedSize() uint64 {
 	return 0
 }
 
+func (x *BeginUploadResponse) GetMeta() *Metadata {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
 // * Client→Server streaming write of bytes into an upload session.
 type WriteChunkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	UploadId      string                 `protobuf:"bytes,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	UploadId      int64                  `protobuf:"varint,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
 	Data          []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
 	ChunkNumber   uint32                 `protobuf:"varint,4,opt,name=chunk_number,json=chunkNumber,proto3" json:"chunk_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -730,7 +694,7 @@ type WriteChunkRequest struct {
 
 func (x *WriteChunkRequest) Reset() {
 	*x = WriteChunkRequest{}
-	mi := &file_content_proto_msgTypes[11]
+	mi := &file_content_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -742,7 +706,7 @@ func (x *WriteChunkRequest) String() string {
 func (*WriteChunkRequest) ProtoMessage() {}
 
 func (x *WriteChunkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[11]
+	mi := &file_content_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -755,7 +719,7 @@ func (x *WriteChunkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteChunkRequest.ProtoReflect.Descriptor instead.
 func (*WriteChunkRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{11}
+	return file_content_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *WriteChunkRequest) GetScope() *Scope {
@@ -765,11 +729,11 @@ func (x *WriteChunkRequest) GetScope() *Scope {
 	return nil
 }
 
-func (x *WriteChunkRequest) GetUploadId() string {
+func (x *WriteChunkRequest) GetUploadId() int64 {
 	if x != nil {
 		return x.UploadId
 	}
-	return ""
+	return 0
 }
 
 func (x *WriteChunkRequest) GetData() []byte {
@@ -789,7 +753,7 @@ func (x *WriteChunkRequest) GetChunkNumber() uint32 {
 type WriteChunkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	UploadId      string                 `protobuf:"bytes,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	UploadId      int64                  `protobuf:"varint,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
 	CommittedSize uint64                 `protobuf:"varint,3,opt,name=committed_size,json=committedSize,proto3" json:"committed_size,omitempty"` // server-acknowledged size
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -797,7 +761,7 @@ type WriteChunkResponse struct {
 
 func (x *WriteChunkResponse) Reset() {
 	*x = WriteChunkResponse{}
-	mi := &file_content_proto_msgTypes[12]
+	mi := &file_content_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -809,7 +773,7 @@ func (x *WriteChunkResponse) String() string {
 func (*WriteChunkResponse) ProtoMessage() {}
 
 func (x *WriteChunkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[12]
+	mi := &file_content_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -822,7 +786,7 @@ func (x *WriteChunkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteChunkResponse.ProtoReflect.Descriptor instead.
 func (*WriteChunkResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{12}
+	return file_content_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *WriteChunkResponse) GetScope() *Scope {
@@ -832,11 +796,11 @@ func (x *WriteChunkResponse) GetScope() *Scope {
 	return nil
 }
 
-func (x *WriteChunkResponse) GetUploadId() string {
+func (x *WriteChunkResponse) GetUploadId() int64 {
 	if x != nil {
 		return x.UploadId
 	}
-	return ""
+	return 0
 }
 
 func (x *WriteChunkResponse) GetCommittedSize() uint64 {
@@ -850,14 +814,16 @@ func (x *WriteChunkResponse) GetCommittedSize() uint64 {
 type CommitUploadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	UploadId      string                 `protobuf:"bytes,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	UploadId      int64                  `protobuf:"varint,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	Meta          *Metadata              `protobuf:"bytes,3,opt,name=meta,proto3" json:"meta,omitempty"`
+	Name          *string                `protobuf:"bytes,7,opt,name=name,proto3,oneof" json:"name,omitempty"` // if provided, creates a NamedRef to this object
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CommitUploadRequest) Reset() {
 	*x = CommitUploadRequest{}
-	mi := &file_content_proto_msgTypes[13]
+	mi := &file_content_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -869,7 +835,7 @@ func (x *CommitUploadRequest) String() string {
 func (*CommitUploadRequest) ProtoMessage() {}
 
 func (x *CommitUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[13]
+	mi := &file_content_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -882,7 +848,7 @@ func (x *CommitUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitUploadRequest.ProtoReflect.Descriptor instead.
 func (*CommitUploadRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{13}
+	return file_content_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CommitUploadRequest) GetScope() *Scope {
@@ -892,9 +858,23 @@ func (x *CommitUploadRequest) GetScope() *Scope {
 	return nil
 }
 
-func (x *CommitUploadRequest) GetUploadId() string {
+func (x *CommitUploadRequest) GetUploadId() int64 {
 	if x != nil {
 		return x.UploadId
+	}
+	return 0
+}
+
+func (x *CommitUploadRequest) GetMeta() *Metadata {
+	if x != nil {
+		return x.Meta
+	}
+	return nil
+}
+
+func (x *CommitUploadRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
 	}
 	return ""
 }
@@ -908,7 +888,7 @@ type CommitUploadResponse struct {
 
 func (x *CommitUploadResponse) Reset() {
 	*x = CommitUploadResponse{}
-	mi := &file_content_proto_msgTypes[14]
+	mi := &file_content_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -920,7 +900,7 @@ func (x *CommitUploadResponse) String() string {
 func (*CommitUploadResponse) ProtoMessage() {}
 
 func (x *CommitUploadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[14]
+	mi := &file_content_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -933,7 +913,7 @@ func (x *CommitUploadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitUploadResponse.ProtoReflect.Descriptor instead.
 func (*CommitUploadResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{14}
+	return file_content_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CommitUploadResponse) GetObject() *ObjectMeta {
@@ -947,14 +927,14 @@ func (x *CommitUploadResponse) GetObject() *ObjectMeta {
 type AbortUploadRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	UploadId      string                 `protobuf:"bytes,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
+	UploadId      int64                  `protobuf:"varint,2,opt,name=upload_id,json=uploadId,proto3" json:"upload_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AbortUploadRequest) Reset() {
 	*x = AbortUploadRequest{}
-	mi := &file_content_proto_msgTypes[15]
+	mi := &file_content_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -966,7 +946,7 @@ func (x *AbortUploadRequest) String() string {
 func (*AbortUploadRequest) ProtoMessage() {}
 
 func (x *AbortUploadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[15]
+	mi := &file_content_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -979,7 +959,7 @@ func (x *AbortUploadRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortUploadRequest.ProtoReflect.Descriptor instead.
 func (*AbortUploadRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{15}
+	return file_content_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *AbortUploadRequest) GetScope() *Scope {
@@ -989,11 +969,11 @@ func (x *AbortUploadRequest) GetScope() *Scope {
 	return nil
 }
 
-func (x *AbortUploadRequest) GetUploadId() string {
+func (x *AbortUploadRequest) GetUploadId() int64 {
 	if x != nil {
 		return x.UploadId
 	}
-	return ""
+	return 0
 }
 
 // * Convenience one-shot upload for small objects (no session).
@@ -1006,13 +986,14 @@ type PutObjectRequest struct {
 	ExpectedDigest *Digest   `protobuf:"bytes,4,opt,name=expected_digest,json=expectedDigest,proto3" json:"expected_digest,omitempty"`
 	DisplayName    string    `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	Meta           *Metadata `protobuf:"bytes,6,opt,name=meta,proto3" json:"meta,omitempty"`
+	Name           *string   `protobuf:"bytes,7,opt,name=name,proto3,oneof" json:"name,omitempty"` // if provided, creates a NamedRef to this object
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *PutObjectRequest) Reset() {
 	*x = PutObjectRequest{}
-	mi := &file_content_proto_msgTypes[16]
+	mi := &file_content_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1024,7 +1005,7 @@ func (x *PutObjectRequest) String() string {
 func (*PutObjectRequest) ProtoMessage() {}
 
 func (x *PutObjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[16]
+	mi := &file_content_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1037,7 +1018,7 @@ func (x *PutObjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutObjectRequest.ProtoReflect.Descriptor instead.
 func (*PutObjectRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{16}
+	return file_content_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PutObjectRequest) GetScope() *Scope {
@@ -1082,6 +1063,13 @@ func (x *PutObjectRequest) GetMeta() *Metadata {
 	return nil
 }
 
+func (x *PutObjectRequest) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
 type PutObjectResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Object        *ObjectMeta            `protobuf:"bytes,1,opt,name=object,proto3" json:"object,omitempty"`
@@ -1091,7 +1079,7 @@ type PutObjectResponse struct {
 
 func (x *PutObjectResponse) Reset() {
 	*x = PutObjectResponse{}
-	mi := &file_content_proto_msgTypes[17]
+	mi := &file_content_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1103,7 +1091,7 @@ func (x *PutObjectResponse) String() string {
 func (*PutObjectResponse) ProtoMessage() {}
 
 func (x *PutObjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[17]
+	mi := &file_content_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1116,7 +1104,7 @@ func (x *PutObjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutObjectResponse.ProtoReflect.Descriptor instead.
 func (*PutObjectResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{17}
+	return file_content_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *PutObjectResponse) GetObject() *ObjectMeta {
@@ -1139,7 +1127,7 @@ type GetObjectRequest struct {
 
 func (x *GetObjectRequest) Reset() {
 	*x = GetObjectRequest{}
-	mi := &file_content_proto_msgTypes[18]
+	mi := &file_content_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1151,7 +1139,7 @@ func (x *GetObjectRequest) String() string {
 func (*GetObjectRequest) ProtoMessage() {}
 
 func (x *GetObjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[18]
+	mi := &file_content_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1164,7 +1152,7 @@ func (x *GetObjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectRequest.ProtoReflect.Descriptor instead.
 func (*GetObjectRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{18}
+	return file_content_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetObjectRequest) GetScope() *Scope {
@@ -1199,7 +1187,7 @@ type GetObjectChunk struct {
 
 func (x *GetObjectChunk) Reset() {
 	*x = GetObjectChunk{}
-	mi := &file_content_proto_msgTypes[19]
+	mi := &file_content_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1211,7 +1199,7 @@ func (x *GetObjectChunk) String() string {
 func (*GetObjectChunk) ProtoMessage() {}
 
 func (x *GetObjectChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[19]
+	mi := &file_content_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1224,7 +1212,7 @@ func (x *GetObjectChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectChunk.ProtoReflect.Descriptor instead.
 func (*GetObjectChunk) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{19}
+	return file_content_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetObjectChunk) GetData() []byte {
@@ -1252,7 +1240,7 @@ type HeadObjectRequest struct {
 
 func (x *HeadObjectRequest) Reset() {
 	*x = HeadObjectRequest{}
-	mi := &file_content_proto_msgTypes[20]
+	mi := &file_content_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1264,7 +1252,7 @@ func (x *HeadObjectRequest) String() string {
 func (*HeadObjectRequest) ProtoMessage() {}
 
 func (x *HeadObjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[20]
+	mi := &file_content_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1277,7 +1265,7 @@ func (x *HeadObjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeadObjectRequest.ProtoReflect.Descriptor instead.
 func (*HeadObjectRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{20}
+	return file_content_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *HeadObjectRequest) GetScope() *Scope {
@@ -1303,7 +1291,7 @@ type HeadObjectResponse struct {
 
 func (x *HeadObjectResponse) Reset() {
 	*x = HeadObjectResponse{}
-	mi := &file_content_proto_msgTypes[21]
+	mi := &file_content_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1315,7 +1303,7 @@ func (x *HeadObjectResponse) String() string {
 func (*HeadObjectResponse) ProtoMessage() {}
 
 func (x *HeadObjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[21]
+	mi := &file_content_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1328,7 +1316,7 @@ func (x *HeadObjectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HeadObjectResponse.ProtoReflect.Descriptor instead.
 func (*HeadObjectResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{21}
+	return file_content_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *HeadObjectResponse) GetObject() *ObjectMeta {
@@ -1351,7 +1339,7 @@ type ObjectLocator struct {
 
 func (x *ObjectLocator) Reset() {
 	*x = ObjectLocator{}
-	mi := &file_content_proto_msgTypes[22]
+	mi := &file_content_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1363,7 +1351,7 @@ func (x *ObjectLocator) String() string {
 func (*ObjectLocator) ProtoMessage() {}
 
 func (x *ObjectLocator) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[22]
+	mi := &file_content_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1376,7 +1364,7 @@ func (x *ObjectLocator) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObjectLocator.ProtoReflect.Descriptor instead.
 func (*ObjectLocator) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{22}
+	return file_content_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ObjectLocator) GetLocator() isObjectLocator_Locator {
@@ -1436,7 +1424,7 @@ type ListObjectsRequest struct {
 
 func (x *ListObjectsRequest) Reset() {
 	*x = ListObjectsRequest{}
-	mi := &file_content_proto_msgTypes[23]
+	mi := &file_content_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1448,7 +1436,7 @@ func (x *ListObjectsRequest) String() string {
 func (*ListObjectsRequest) ProtoMessage() {}
 
 func (x *ListObjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[23]
+	mi := &file_content_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1461,7 +1449,7 @@ func (x *ListObjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListObjectsRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{23}
+	return file_content_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListObjectsRequest) GetScope() *Scope {
@@ -1516,14 +1504,13 @@ func (x *ListObjectsRequest) GetPage() *PageRequest {
 type ListObjectsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Objects       []*ObjectMeta          `protobuf:"bytes,1,rep,name=objects,proto3" json:"objects,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListObjectsResponse) Reset() {
 	*x = ListObjectsResponse{}
-	mi := &file_content_proto_msgTypes[24]
+	mi := &file_content_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1535,7 +1522,7 @@ func (x *ListObjectsResponse) String() string {
 func (*ListObjectsResponse) ProtoMessage() {}
 
 func (x *ListObjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[24]
+	mi := &file_content_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1535,7 @@ func (x *ListObjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListObjectsResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{24}
+	return file_content_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ListObjectsResponse) GetObjects() []*ObjectMeta {
@@ -1558,27 +1545,18 @@ func (x *ListObjectsResponse) GetObjects() []*ObjectMeta {
 	return nil
 }
 
-func (x *ListObjectsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
-	}
-	return nil
-}
-
 // * Delete by digest or name. Deleting a NamedRef does not delete the object.
 type DeleteObjectRequest struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Scope   *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	Locator *ObjectLocator         `protobuf:"bytes,2,opt,name=locator,proto3" json:"locator,omitempty"`
-	// Force delete immutable content (admins only); otherwise only GC when unreferenced.
-	HardDelete    bool `protobuf:"varint,3,opt,name=hard_delete,json=hardDelete,proto3" json:"hard_delete,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	Digest        *Digest                `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DeleteObjectRequest) Reset() {
 	*x = DeleteObjectRequest{}
-	mi := &file_content_proto_msgTypes[25]
+	mi := &file_content_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1590,7 +1568,7 @@ func (x *DeleteObjectRequest) String() string {
 func (*DeleteObjectRequest) ProtoMessage() {}
 
 func (x *DeleteObjectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[25]
+	mi := &file_content_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1603,7 +1581,7 @@ func (x *DeleteObjectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectRequest.ProtoReflect.Descriptor instead.
 func (*DeleteObjectRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{25}
+	return file_content_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeleteObjectRequest) GetScope() *Scope {
@@ -1613,70 +1591,11 @@ func (x *DeleteObjectRequest) GetScope() *Scope {
 	return nil
 }
 
-func (x *DeleteObjectRequest) GetLocator() *ObjectLocator {
+func (x *DeleteObjectRequest) GetDigest() *Digest {
 	if x != nil {
-		return x.Locator
+		return x.Digest
 	}
 	return nil
-}
-
-func (x *DeleteObjectRequest) GetHardDelete() bool {
-	if x != nil {
-		return x.HardDelete
-	}
-	return false
-}
-
-type DeleteObjectResponse struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	DeletedContent  bool                   `protobuf:"varint,1,opt,name=deleted_content,json=deletedContent,proto3" json:"deleted_content,omitempty"` // true if the content blob was removed
-	DeletedNamedRef bool                   `protobuf:"varint,2,opt,name=deleted_named_ref,json=deletedNamedRef,proto3" json:"deleted_named_ref,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *DeleteObjectResponse) Reset() {
-	*x = DeleteObjectResponse{}
-	mi := &file_content_proto_msgTypes[26]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteObjectResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteObjectResponse) ProtoMessage() {}
-
-func (x *DeleteObjectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[26]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteObjectResponse.ProtoReflect.Descriptor instead.
-func (*DeleteObjectResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{26}
-}
-
-func (x *DeleteObjectResponse) GetDeletedContent() bool {
-	if x != nil {
-		return x.DeletedContent
-	}
-	return false
-}
-
-func (x *DeleteObjectResponse) GetDeletedNamedRef() bool {
-	if x != nil {
-		return x.DeletedNamedRef
-	}
-	return false
 }
 
 // * Create or update a name -> digest pointer (idempotent).
@@ -1693,7 +1612,7 @@ type PutNamedRefRequest struct {
 
 func (x *PutNamedRefRequest) Reset() {
 	*x = PutNamedRefRequest{}
-	mi := &file_content_proto_msgTypes[27]
+	mi := &file_content_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1705,7 +1624,7 @@ func (x *PutNamedRefRequest) String() string {
 func (*PutNamedRefRequest) ProtoMessage() {}
 
 func (x *PutNamedRefRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[27]
+	mi := &file_content_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1718,7 +1637,7 @@ func (x *PutNamedRefRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutNamedRefRequest.ProtoReflect.Descriptor instead.
 func (*PutNamedRefRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{27}
+	return file_content_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *PutNamedRefRequest) GetScope() *Scope {
@@ -1765,7 +1684,7 @@ type PutNamedRefResponse struct {
 
 func (x *PutNamedRefResponse) Reset() {
 	*x = PutNamedRefResponse{}
-	mi := &file_content_proto_msgTypes[28]
+	mi := &file_content_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1777,7 +1696,7 @@ func (x *PutNamedRefResponse) String() string {
 func (*PutNamedRefResponse) ProtoMessage() {}
 
 func (x *PutNamedRefResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[28]
+	mi := &file_content_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1790,7 +1709,7 @@ func (x *PutNamedRefResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PutNamedRefResponse.ProtoReflect.Descriptor instead.
 func (*PutNamedRefResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{28}
+	return file_content_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *PutNamedRefResponse) GetRef() *NamedRef {
@@ -1810,7 +1729,7 @@ type GetNamedRefRequest struct {
 
 func (x *GetNamedRefRequest) Reset() {
 	*x = GetNamedRefRequest{}
-	mi := &file_content_proto_msgTypes[29]
+	mi := &file_content_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1822,7 +1741,7 @@ func (x *GetNamedRefRequest) String() string {
 func (*GetNamedRefRequest) ProtoMessage() {}
 
 func (x *GetNamedRefRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[29]
+	mi := &file_content_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1835,7 +1754,7 @@ func (x *GetNamedRefRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNamedRefRequest.ProtoReflect.Descriptor instead.
 func (*GetNamedRefRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{29}
+	return file_content_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetNamedRefRequest) GetScope() *Scope {
@@ -1861,7 +1780,7 @@ type GetNamedRefResponse struct {
 
 func (x *GetNamedRefResponse) Reset() {
 	*x = GetNamedRefResponse{}
-	mi := &file_content_proto_msgTypes[30]
+	mi := &file_content_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1873,7 +1792,7 @@ func (x *GetNamedRefResponse) String() string {
 func (*GetNamedRefResponse) ProtoMessage() {}
 
 func (x *GetNamedRefResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[30]
+	mi := &file_content_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1886,7 +1805,7 @@ func (x *GetNamedRefResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNamedRefResponse.ProtoReflect.Descriptor instead.
 func (*GetNamedRefResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{30}
+	return file_content_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetNamedRefResponse) GetRef() *NamedRef {
@@ -1899,7 +1818,7 @@ func (x *GetNamedRefResponse) GetRef() *NamedRef {
 type ListNamedRefsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Scope         *Scope                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	Prefix        *string                `protobuf:"bytes,2,opt,name=prefix,proto3,oneof" json:"prefix,omitempty"` // list names starting with prefix
+	NamePrefix    *string                `protobuf:"bytes,2,opt,name=name_prefix,json=namePrefix,proto3,oneof" json:"name_prefix,omitempty"` // list names starting with prefix
 	Page          *PageRequest           `protobuf:"bytes,3,opt,name=page,proto3" json:"page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1907,7 +1826,7 @@ type ListNamedRefsRequest struct {
 
 func (x *ListNamedRefsRequest) Reset() {
 	*x = ListNamedRefsRequest{}
-	mi := &file_content_proto_msgTypes[31]
+	mi := &file_content_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1919,7 +1838,7 @@ func (x *ListNamedRefsRequest) String() string {
 func (*ListNamedRefsRequest) ProtoMessage() {}
 
 func (x *ListNamedRefsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[31]
+	mi := &file_content_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1932,7 +1851,7 @@ func (x *ListNamedRefsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNamedRefsRequest.ProtoReflect.Descriptor instead.
 func (*ListNamedRefsRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{31}
+	return file_content_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ListNamedRefsRequest) GetScope() *Scope {
@@ -1942,9 +1861,9 @@ func (x *ListNamedRefsRequest) GetScope() *Scope {
 	return nil
 }
 
-func (x *ListNamedRefsRequest) GetPrefix() string {
-	if x != nil && x.Prefix != nil {
-		return *x.Prefix
+func (x *ListNamedRefsRequest) GetNamePrefix() string {
+	if x != nil && x.NamePrefix != nil {
+		return *x.NamePrefix
 	}
 	return ""
 }
@@ -1959,14 +1878,13 @@ func (x *ListNamedRefsRequest) GetPage() *PageRequest {
 type ListNamedRefsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Refs          []*NamedRef            `protobuf:"bytes,1,rep,name=refs,proto3" json:"refs,omitempty"`
-	Page          *PageResponse          `protobuf:"bytes,2,opt,name=page,proto3" json:"page,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListNamedRefsResponse) Reset() {
 	*x = ListNamedRefsResponse{}
-	mi := &file_content_proto_msgTypes[32]
+	mi := &file_content_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1978,7 +1896,7 @@ func (x *ListNamedRefsResponse) String() string {
 func (*ListNamedRefsResponse) ProtoMessage() {}
 
 func (x *ListNamedRefsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[32]
+	mi := &file_content_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1991,19 +1909,12 @@ func (x *ListNamedRefsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNamedRefsResponse.ProtoReflect.Descriptor instead.
 func (*ListNamedRefsResponse) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{32}
+	return file_content_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ListNamedRefsResponse) GetRefs() []*NamedRef {
 	if x != nil {
 		return x.Refs
-	}
-	return nil
-}
-
-func (x *ListNamedRefsResponse) GetPage() *PageResponse {
-	if x != nil {
-		return x.Page
 	}
 	return nil
 }
@@ -2018,7 +1929,7 @@ type DeleteNamedRefRequest struct {
 
 func (x *DeleteNamedRefRequest) Reset() {
 	*x = DeleteNamedRefRequest{}
-	mi := &file_content_proto_msgTypes[33]
+	mi := &file_content_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2030,7 +1941,7 @@ func (x *DeleteNamedRefRequest) String() string {
 func (*DeleteNamedRefRequest) ProtoMessage() {}
 
 func (x *DeleteNamedRefRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_content_proto_msgTypes[33]
+	mi := &file_content_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2043,7 +1954,7 @@ func (x *DeleteNamedRefRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteNamedRefRequest.ProtoReflect.Descriptor instead.
 func (*DeleteNamedRefRequest) Descriptor() ([]byte, []int) {
-	return file_content_proto_rawDescGZIP(), []int{33}
+	return file_content_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *DeleteNamedRefRequest) GetScope() *Scope {
@@ -2105,44 +2016,47 @@ const file_content_proto_rawDesc = "" +
 	"media_type\x18\x04 \x01(\tR\tmediaType\x123\n" +
 	"\x04meta\x18\x05 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\x129\n" +
 	"\n" +
-	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"I\n" +
-	"\vPageRequest\x12\x1b\n" +
-	"\tpage_size\x18\x01 \x01(\rR\bpageSize\x12\x1d\n" +
-	"\n" +
-	"page_token\x18\x02 \x01(\tR\tpageToken\"6\n" +
-	"\fPageResponse\x12&\n" +
-	"\x0fnext_page_token\x18\x01 \x01(\tR\rnextPageToken\"\xb0\x02\n" +
+	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\";\n" +
+	"\vPageRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"\xb7\x02\n" +
 	"\x12BeginUploadRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1d\n" +
 	"\n" +
 	"media_type\x18\x02 \x01(\tR\tmediaType\x12F\n" +
 	"\x0fexpected_digest\x18\x03 \x01(\v2\x1d.com.gitos.api.content.DigestR\x0eexpectedDigest\x12!\n" +
 	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\x123\n" +
-	"\x04meta\x18\x05 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\x12'\n" +
-	"\x0fidempotency_key\x18\x06 \x01(\tR\x0eidempotencyKey\"\xc8\x01\n" +
+	"\x04meta\x18\x05 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\x12 \n" +
+	"\tupload_id\x18\x06 \x01(\x03H\x00R\buploadId\x88\x01\x01B\f\n" +
+	"\n" +
+	"_upload_id\"\xfd\x01\n" +
 	"\x13BeginUploadResponse\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\tupload_id\x18\x02 \x01(\tR\buploadId\x129\n" +
+	"\tupload_id\x18\x02 \x01(\x03R\buploadId\x129\n" +
 	"\n" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12%\n" +
-	"\x0ecommitted_size\x18\x04 \x01(\x04R\rcommittedSize\"\x9b\x01\n" +
+	"\x0ecommitted_size\x18\x04 \x01(\x04R\rcommittedSize\x123\n" +
+	"\x04meta\x18\x05 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\"\x9b\x01\n" +
 	"\x11WriteChunkRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\tupload_id\x18\x02 \x01(\tR\buploadId\x12\x12\n" +
+	"\tupload_id\x18\x02 \x01(\x03R\buploadId\x12\x12\n" +
 	"\x04data\x18\x03 \x01(\fR\x04data\x12!\n" +
 	"\fchunk_number\x18\x04 \x01(\rR\vchunkNumber\"\x8c\x01\n" +
 	"\x12WriteChunkResponse\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\tupload_id\x18\x02 \x01(\tR\buploadId\x12%\n" +
-	"\x0ecommitted_size\x18\x03 \x01(\x04R\rcommittedSize\"f\n" +
+	"\tupload_id\x18\x02 \x01(\x03R\buploadId\x12%\n" +
+	"\x0ecommitted_size\x18\x03 \x01(\x04R\rcommittedSize\"\xbd\x01\n" +
 	"\x13CommitUploadRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\tupload_id\x18\x02 \x01(\tR\buploadId\"Q\n" +
+	"\tupload_id\x18\x02 \x01(\x03R\buploadId\x123\n" +
+	"\x04meta\x18\x03 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\x12\x17\n" +
+	"\x04name\x18\a \x01(\tH\x00R\x04name\x88\x01\x01B\a\n" +
+	"\x05_name\"Q\n" +
 	"\x14CommitUploadResponse\x129\n" +
 	"\x06object\x18\x01 \x01(\v2!.com.gitos.api.content.ObjectMetaR\x06object\"e\n" +
 	"\x12AbortUploadRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\tupload_id\x18\x02 \x01(\tR\buploadId\"\x99\x02\n" +
+	"\tupload_id\x18\x02 \x01(\x03R\buploadId\"\xbb\x02\n" +
 	"\x10PutObjectRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1d\n" +
 	"\n" +
@@ -2150,7 +2064,9 @@ const file_content_proto_rawDesc = "" +
 	"\x04data\x18\x03 \x01(\fR\x04data\x12F\n" +
 	"\x0fexpected_digest\x18\x04 \x01(\v2\x1d.com.gitos.api.content.DigestR\x0eexpectedDigest\x12!\n" +
 	"\fdisplay_name\x18\x05 \x01(\tR\vdisplayName\x123\n" +
-	"\x04meta\x18\x06 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\"N\n" +
+	"\x04meta\x18\x06 \x01(\v2\x1f.com.gitos.api.content.MetadataR\x04meta\x12\x17\n" +
+	"\x04name\x18\a \x01(\tH\x00R\x04name\x88\x01\x01B\a\n" +
+	"\x05_name\"N\n" +
 	"\x11PutObjectResponse\x129\n" +
 	"\x06object\x18\x01 \x01(\v2!.com.gitos.api.content.ObjectMetaR\x06object\"\xbe\x01\n" +
 	"\x10GetObjectRequest\x122\n" +
@@ -2184,18 +2100,12 @@ const file_content_proto_rawDesc = "" +
 	"\f_name_prefixB\x14\n" +
 	"\x12_media_type_prefixB\v\n" +
 	"\t_min_sizeB\v\n" +
-	"\t_max_size\"\x8b\x01\n" +
+	"\t_max_size\"R\n" +
 	"\x13ListObjectsResponse\x12;\n" +
-	"\aobjects\x18\x01 \x03(\v2!.com.gitos.api.content.ObjectMetaR\aobjects\x127\n" +
-	"\x04page\x18\x02 \x01(\v2#.com.gitos.api.content.PageResponseR\x04page\"\xaa\x01\n" +
+	"\aobjects\x18\x01 \x03(\v2!.com.gitos.api.content.ObjectMetaR\aobjects\"\x80\x01\n" +
 	"\x13DeleteObjectRequest\x122\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12>\n" +
-	"\alocator\x18\x02 \x01(\v2$.com.gitos.api.content.ObjectLocatorR\alocator\x12\x1f\n" +
-	"\vhard_delete\x18\x03 \x01(\bR\n" +
-	"hardDelete\"k\n" +
-	"\x14DeleteObjectResponse\x12'\n" +
-	"\x0fdeleted_content\x18\x01 \x01(\bR\x0edeletedContent\x12*\n" +
-	"\x11deleted_named_ref\x18\x02 \x01(\bR\x0fdeletedNamedRef\"\xe7\x01\n" +
+	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x125\n" +
+	"\x06digest\x18\x02 \x01(\v2\x1d.com.gitos.api.content.DigestR\x06digest\"\xe7\x01\n" +
 	"\x12PutNamedRefRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x125\n" +
@@ -2209,18 +2119,18 @@ const file_content_proto_rawDesc = "" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"H\n" +
 	"\x13GetNamedRefResponse\x121\n" +
-	"\x03ref\x18\x01 \x01(\v2\x1f.com.gitos.api.content.NamedRefR\x03ref\"\xaa\x01\n" +
+	"\x03ref\x18\x01 \x01(\v2\x1f.com.gitos.api.content.NamedRefR\x03ref\"\xb8\x01\n" +
 	"\x14ListNamedRefsRequest\x122\n" +
-	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x1b\n" +
-	"\x06prefix\x18\x02 \x01(\tH\x00R\x06prefix\x88\x01\x01\x126\n" +
-	"\x04page\x18\x03 \x01(\v2\".com.gitos.api.content.PageRequestR\x04pageB\t\n" +
-	"\a_prefix\"\x85\x01\n" +
+	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12$\n" +
+	"\vname_prefix\x18\x02 \x01(\tH\x00R\n" +
+	"namePrefix\x88\x01\x01\x126\n" +
+	"\x04page\x18\x03 \x01(\v2\".com.gitos.api.content.PageRequestR\x04pageB\x0e\n" +
+	"\f_name_prefix\"L\n" +
 	"\x15ListNamedRefsResponse\x123\n" +
-	"\x04refs\x18\x01 \x03(\v2\x1f.com.gitos.api.content.NamedRefR\x04refs\x127\n" +
-	"\x04page\x18\x02 \x01(\v2#.com.gitos.api.content.PageResponseR\x04page\"_\n" +
+	"\x04refs\x18\x01 \x03(\v2\x1f.com.gitos.api.content.NamedRefR\x04refs\"_\n" +
 	"\x15DeleteNamedRefRequest\x122\n" +
 	"\x05scope\x18\x01 \x01(\v2\x1c.com.gitos.api.content.ScopeR\x05scope\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name2\x97\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2\x82\n" +
 	"\n" +
 	"\x0eContentService\x12d\n" +
 	"\vBeginUpload\x12).com.gitos.api.content.BeginUploadRequest\x1a*.com.gitos.api.content.BeginUploadResponse\x12c\n" +
@@ -2232,8 +2142,8 @@ const file_content_proto_rawDesc = "" +
 	"\tGetObject\x12'.com.gitos.api.content.GetObjectRequest\x1a%.com.gitos.api.content.GetObjectChunk0\x01\x12a\n" +
 	"\n" +
 	"HeadObject\x12(.com.gitos.api.content.HeadObjectRequest\x1a).com.gitos.api.content.HeadObjectResponse\x12d\n" +
-	"\vListObjects\x12).com.gitos.api.content.ListObjectsRequest\x1a*.com.gitos.api.content.ListObjectsResponse\x12g\n" +
-	"\fDeleteObject\x12*.com.gitos.api.content.DeleteObjectRequest\x1a+.com.gitos.api.content.DeleteObjectResponse\x12d\n" +
+	"\vListObjects\x12).com.gitos.api.content.ListObjectsRequest\x1a*.com.gitos.api.content.ListObjectsResponse\x12R\n" +
+	"\fDeleteObject\x12*.com.gitos.api.content.DeleteObjectRequest\x1a\x16.google.protobuf.Empty\x12d\n" +
 	"\vPutNamedRef\x12).com.gitos.api.content.PutNamedRefRequest\x1a*.com.gitos.api.content.PutNamedRefResponse\x12d\n" +
 	"\vGetNamedRef\x12).com.gitos.api.content.GetNamedRefRequest\x1a*.com.gitos.api.content.GetNamedRefResponse\x12j\n" +
 	"\rListNamedRefs\x12+.com.gitos.api.content.ListNamedRefsRequest\x1a,.com.gitos.api.content.ListNamedRefsResponse\x12V\n" +
@@ -2252,7 +2162,7 @@ func file_content_proto_rawDescGZIP() []byte {
 	return file_content_proto_rawDescData
 }
 
-var file_content_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
+var file_content_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_content_proto_goTypes = []any{
 	(*Digest)(nil),                // 0: com.gitos.api.content.Digest
 	(*Scope)(nil),                 // 1: com.gitos.api.content.Scope
@@ -2262,116 +2172,114 @@ var file_content_proto_goTypes = []any{
 	(*ObjectMeta)(nil),            // 5: com.gitos.api.content.ObjectMeta
 	(*NamedRef)(nil),              // 6: com.gitos.api.content.NamedRef
 	(*PageRequest)(nil),           // 7: com.gitos.api.content.PageRequest
-	(*PageResponse)(nil),          // 8: com.gitos.api.content.PageResponse
-	(*BeginUploadRequest)(nil),    // 9: com.gitos.api.content.BeginUploadRequest
-	(*BeginUploadResponse)(nil),   // 10: com.gitos.api.content.BeginUploadResponse
-	(*WriteChunkRequest)(nil),     // 11: com.gitos.api.content.WriteChunkRequest
-	(*WriteChunkResponse)(nil),    // 12: com.gitos.api.content.WriteChunkResponse
-	(*CommitUploadRequest)(nil),   // 13: com.gitos.api.content.CommitUploadRequest
-	(*CommitUploadResponse)(nil),  // 14: com.gitos.api.content.CommitUploadResponse
-	(*AbortUploadRequest)(nil),    // 15: com.gitos.api.content.AbortUploadRequest
-	(*PutObjectRequest)(nil),      // 16: com.gitos.api.content.PutObjectRequest
-	(*PutObjectResponse)(nil),     // 17: com.gitos.api.content.PutObjectResponse
-	(*GetObjectRequest)(nil),      // 18: com.gitos.api.content.GetObjectRequest
-	(*GetObjectChunk)(nil),        // 19: com.gitos.api.content.GetObjectChunk
-	(*HeadObjectRequest)(nil),     // 20: com.gitos.api.content.HeadObjectRequest
-	(*HeadObjectResponse)(nil),    // 21: com.gitos.api.content.HeadObjectResponse
-	(*ObjectLocator)(nil),         // 22: com.gitos.api.content.ObjectLocator
-	(*ListObjectsRequest)(nil),    // 23: com.gitos.api.content.ListObjectsRequest
-	(*ListObjectsResponse)(nil),   // 24: com.gitos.api.content.ListObjectsResponse
-	(*DeleteObjectRequest)(nil),   // 25: com.gitos.api.content.DeleteObjectRequest
-	(*DeleteObjectResponse)(nil),  // 26: com.gitos.api.content.DeleteObjectResponse
-	(*PutNamedRefRequest)(nil),    // 27: com.gitos.api.content.PutNamedRefRequest
-	(*PutNamedRefResponse)(nil),   // 28: com.gitos.api.content.PutNamedRefResponse
-	(*GetNamedRefRequest)(nil),    // 29: com.gitos.api.content.GetNamedRefRequest
-	(*GetNamedRefResponse)(nil),   // 30: com.gitos.api.content.GetNamedRefResponse
-	(*ListNamedRefsRequest)(nil),  // 31: com.gitos.api.content.ListNamedRefsRequest
-	(*ListNamedRefsResponse)(nil), // 32: com.gitos.api.content.ListNamedRefsResponse
-	(*DeleteNamedRefRequest)(nil), // 33: com.gitos.api.content.DeleteNamedRefRequest
-	nil,                           // 34: com.gitos.api.content.Metadata.LabelsEntry
-	nil,                           // 35: com.gitos.api.content.Metadata.AnnotationsEntry
-	nil,                           // 36: com.gitos.api.content.ListObjectsRequest.LabelSelectorEntry
-	(*timestamppb.Timestamp)(nil), // 37: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),         // 38: google.protobuf.Empty
+	(*BeginUploadRequest)(nil),    // 8: com.gitos.api.content.BeginUploadRequest
+	(*BeginUploadResponse)(nil),   // 9: com.gitos.api.content.BeginUploadResponse
+	(*WriteChunkRequest)(nil),     // 10: com.gitos.api.content.WriteChunkRequest
+	(*WriteChunkResponse)(nil),    // 11: com.gitos.api.content.WriteChunkResponse
+	(*CommitUploadRequest)(nil),   // 12: com.gitos.api.content.CommitUploadRequest
+	(*CommitUploadResponse)(nil),  // 13: com.gitos.api.content.CommitUploadResponse
+	(*AbortUploadRequest)(nil),    // 14: com.gitos.api.content.AbortUploadRequest
+	(*PutObjectRequest)(nil),      // 15: com.gitos.api.content.PutObjectRequest
+	(*PutObjectResponse)(nil),     // 16: com.gitos.api.content.PutObjectResponse
+	(*GetObjectRequest)(nil),      // 17: com.gitos.api.content.GetObjectRequest
+	(*GetObjectChunk)(nil),        // 18: com.gitos.api.content.GetObjectChunk
+	(*HeadObjectRequest)(nil),     // 19: com.gitos.api.content.HeadObjectRequest
+	(*HeadObjectResponse)(nil),    // 20: com.gitos.api.content.HeadObjectResponse
+	(*ObjectLocator)(nil),         // 21: com.gitos.api.content.ObjectLocator
+	(*ListObjectsRequest)(nil),    // 22: com.gitos.api.content.ListObjectsRequest
+	(*ListObjectsResponse)(nil),   // 23: com.gitos.api.content.ListObjectsResponse
+	(*DeleteObjectRequest)(nil),   // 24: com.gitos.api.content.DeleteObjectRequest
+	(*PutNamedRefRequest)(nil),    // 25: com.gitos.api.content.PutNamedRefRequest
+	(*PutNamedRefResponse)(nil),   // 26: com.gitos.api.content.PutNamedRefResponse
+	(*GetNamedRefRequest)(nil),    // 27: com.gitos.api.content.GetNamedRefRequest
+	(*GetNamedRefResponse)(nil),   // 28: com.gitos.api.content.GetNamedRefResponse
+	(*ListNamedRefsRequest)(nil),  // 29: com.gitos.api.content.ListNamedRefsRequest
+	(*ListNamedRefsResponse)(nil), // 30: com.gitos.api.content.ListNamedRefsResponse
+	(*DeleteNamedRefRequest)(nil), // 31: com.gitos.api.content.DeleteNamedRefRequest
+	nil,                           // 32: com.gitos.api.content.Metadata.LabelsEntry
+	nil,                           // 33: com.gitos.api.content.Metadata.AnnotationsEntry
+	nil,                           // 34: com.gitos.api.content.ListObjectsRequest.LabelSelectorEntry
+	(*timestamppb.Timestamp)(nil), // 35: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),         // 36: google.protobuf.Empty
 }
 var file_content_proto_depIdxs = []int32{
-	34, // 0: com.gitos.api.content.Metadata.labels:type_name -> com.gitos.api.content.Metadata.LabelsEntry
-	35, // 1: com.gitos.api.content.Metadata.annotations:type_name -> com.gitos.api.content.Metadata.AnnotationsEntry
+	32, // 0: com.gitos.api.content.Metadata.labels:type_name -> com.gitos.api.content.Metadata.LabelsEntry
+	33, // 1: com.gitos.api.content.Metadata.annotations:type_name -> com.gitos.api.content.Metadata.AnnotationsEntry
 	0,  // 2: com.gitos.api.content.Descriptor.digest:type_name -> com.gitos.api.content.Digest
 	3,  // 3: com.gitos.api.content.Descriptor.meta:type_name -> com.gitos.api.content.Metadata
 	1,  // 4: com.gitos.api.content.ObjectMeta.scope:type_name -> com.gitos.api.content.Scope
 	4,  // 5: com.gitos.api.content.ObjectMeta.desc:type_name -> com.gitos.api.content.Descriptor
-	37, // 6: com.gitos.api.content.ObjectMeta.created_at:type_name -> google.protobuf.Timestamp
+	35, // 6: com.gitos.api.content.ObjectMeta.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 7: com.gitos.api.content.NamedRef.scope:type_name -> com.gitos.api.content.Scope
 	0,  // 8: com.gitos.api.content.NamedRef.target:type_name -> com.gitos.api.content.Digest
 	3,  // 9: com.gitos.api.content.NamedRef.meta:type_name -> com.gitos.api.content.Metadata
-	37, // 10: com.gitos.api.content.NamedRef.created_at:type_name -> google.protobuf.Timestamp
+	35, // 10: com.gitos.api.content.NamedRef.created_at:type_name -> google.protobuf.Timestamp
 	1,  // 11: com.gitos.api.content.BeginUploadRequest.scope:type_name -> com.gitos.api.content.Scope
 	0,  // 12: com.gitos.api.content.BeginUploadRequest.expected_digest:type_name -> com.gitos.api.content.Digest
 	3,  // 13: com.gitos.api.content.BeginUploadRequest.meta:type_name -> com.gitos.api.content.Metadata
 	1,  // 14: com.gitos.api.content.BeginUploadResponse.scope:type_name -> com.gitos.api.content.Scope
-	37, // 15: com.gitos.api.content.BeginUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 16: com.gitos.api.content.WriteChunkRequest.scope:type_name -> com.gitos.api.content.Scope
-	1,  // 17: com.gitos.api.content.WriteChunkResponse.scope:type_name -> com.gitos.api.content.Scope
-	1,  // 18: com.gitos.api.content.CommitUploadRequest.scope:type_name -> com.gitos.api.content.Scope
-	5,  // 19: com.gitos.api.content.CommitUploadResponse.object:type_name -> com.gitos.api.content.ObjectMeta
-	1,  // 20: com.gitos.api.content.AbortUploadRequest.scope:type_name -> com.gitos.api.content.Scope
-	1,  // 21: com.gitos.api.content.PutObjectRequest.scope:type_name -> com.gitos.api.content.Scope
-	0,  // 22: com.gitos.api.content.PutObjectRequest.expected_digest:type_name -> com.gitos.api.content.Digest
-	3,  // 23: com.gitos.api.content.PutObjectRequest.meta:type_name -> com.gitos.api.content.Metadata
-	5,  // 24: com.gitos.api.content.PutObjectResponse.object:type_name -> com.gitos.api.content.ObjectMeta
-	1,  // 25: com.gitos.api.content.GetObjectRequest.scope:type_name -> com.gitos.api.content.Scope
-	22, // 26: com.gitos.api.content.GetObjectRequest.locator:type_name -> com.gitos.api.content.ObjectLocator
-	2,  // 27: com.gitos.api.content.GetObjectRequest.range:type_name -> com.gitos.api.content.ByteRange
-	5,  // 28: com.gitos.api.content.GetObjectChunk.object:type_name -> com.gitos.api.content.ObjectMeta
-	1,  // 29: com.gitos.api.content.HeadObjectRequest.scope:type_name -> com.gitos.api.content.Scope
-	22, // 30: com.gitos.api.content.HeadObjectRequest.locator:type_name -> com.gitos.api.content.ObjectLocator
-	5,  // 31: com.gitos.api.content.HeadObjectResponse.object:type_name -> com.gitos.api.content.ObjectMeta
-	0,  // 32: com.gitos.api.content.ObjectLocator.digest:type_name -> com.gitos.api.content.Digest
-	1,  // 33: com.gitos.api.content.ListObjectsRequest.scope:type_name -> com.gitos.api.content.Scope
-	36, // 34: com.gitos.api.content.ListObjectsRequest.label_selector:type_name -> com.gitos.api.content.ListObjectsRequest.LabelSelectorEntry
-	7,  // 35: com.gitos.api.content.ListObjectsRequest.page:type_name -> com.gitos.api.content.PageRequest
-	5,  // 36: com.gitos.api.content.ListObjectsResponse.objects:type_name -> com.gitos.api.content.ObjectMeta
-	8,  // 37: com.gitos.api.content.ListObjectsResponse.page:type_name -> com.gitos.api.content.PageResponse
-	1,  // 38: com.gitos.api.content.DeleteObjectRequest.scope:type_name -> com.gitos.api.content.Scope
-	22, // 39: com.gitos.api.content.DeleteObjectRequest.locator:type_name -> com.gitos.api.content.ObjectLocator
-	1,  // 40: com.gitos.api.content.PutNamedRefRequest.scope:type_name -> com.gitos.api.content.Scope
-	0,  // 41: com.gitos.api.content.PutNamedRefRequest.target:type_name -> com.gitos.api.content.Digest
-	3,  // 42: com.gitos.api.content.PutNamedRefRequest.meta:type_name -> com.gitos.api.content.Metadata
-	6,  // 43: com.gitos.api.content.PutNamedRefResponse.ref:type_name -> com.gitos.api.content.NamedRef
-	1,  // 44: com.gitos.api.content.GetNamedRefRequest.scope:type_name -> com.gitos.api.content.Scope
-	6,  // 45: com.gitos.api.content.GetNamedRefResponse.ref:type_name -> com.gitos.api.content.NamedRef
-	1,  // 46: com.gitos.api.content.ListNamedRefsRequest.scope:type_name -> com.gitos.api.content.Scope
-	7,  // 47: com.gitos.api.content.ListNamedRefsRequest.page:type_name -> com.gitos.api.content.PageRequest
-	6,  // 48: com.gitos.api.content.ListNamedRefsResponse.refs:type_name -> com.gitos.api.content.NamedRef
-	8,  // 49: com.gitos.api.content.ListNamedRefsResponse.page:type_name -> com.gitos.api.content.PageResponse
+	35, // 15: com.gitos.api.content.BeginUploadResponse.expires_at:type_name -> google.protobuf.Timestamp
+	3,  // 16: com.gitos.api.content.BeginUploadResponse.meta:type_name -> com.gitos.api.content.Metadata
+	1,  // 17: com.gitos.api.content.WriteChunkRequest.scope:type_name -> com.gitos.api.content.Scope
+	1,  // 18: com.gitos.api.content.WriteChunkResponse.scope:type_name -> com.gitos.api.content.Scope
+	1,  // 19: com.gitos.api.content.CommitUploadRequest.scope:type_name -> com.gitos.api.content.Scope
+	3,  // 20: com.gitos.api.content.CommitUploadRequest.meta:type_name -> com.gitos.api.content.Metadata
+	5,  // 21: com.gitos.api.content.CommitUploadResponse.object:type_name -> com.gitos.api.content.ObjectMeta
+	1,  // 22: com.gitos.api.content.AbortUploadRequest.scope:type_name -> com.gitos.api.content.Scope
+	1,  // 23: com.gitos.api.content.PutObjectRequest.scope:type_name -> com.gitos.api.content.Scope
+	0,  // 24: com.gitos.api.content.PutObjectRequest.expected_digest:type_name -> com.gitos.api.content.Digest
+	3,  // 25: com.gitos.api.content.PutObjectRequest.meta:type_name -> com.gitos.api.content.Metadata
+	5,  // 26: com.gitos.api.content.PutObjectResponse.object:type_name -> com.gitos.api.content.ObjectMeta
+	1,  // 27: com.gitos.api.content.GetObjectRequest.scope:type_name -> com.gitos.api.content.Scope
+	21, // 28: com.gitos.api.content.GetObjectRequest.locator:type_name -> com.gitos.api.content.ObjectLocator
+	2,  // 29: com.gitos.api.content.GetObjectRequest.range:type_name -> com.gitos.api.content.ByteRange
+	5,  // 30: com.gitos.api.content.GetObjectChunk.object:type_name -> com.gitos.api.content.ObjectMeta
+	1,  // 31: com.gitos.api.content.HeadObjectRequest.scope:type_name -> com.gitos.api.content.Scope
+	21, // 32: com.gitos.api.content.HeadObjectRequest.locator:type_name -> com.gitos.api.content.ObjectLocator
+	5,  // 33: com.gitos.api.content.HeadObjectResponse.object:type_name -> com.gitos.api.content.ObjectMeta
+	0,  // 34: com.gitos.api.content.ObjectLocator.digest:type_name -> com.gitos.api.content.Digest
+	1,  // 35: com.gitos.api.content.ListObjectsRequest.scope:type_name -> com.gitos.api.content.Scope
+	34, // 36: com.gitos.api.content.ListObjectsRequest.label_selector:type_name -> com.gitos.api.content.ListObjectsRequest.LabelSelectorEntry
+	7,  // 37: com.gitos.api.content.ListObjectsRequest.page:type_name -> com.gitos.api.content.PageRequest
+	5,  // 38: com.gitos.api.content.ListObjectsResponse.objects:type_name -> com.gitos.api.content.ObjectMeta
+	1,  // 39: com.gitos.api.content.DeleteObjectRequest.scope:type_name -> com.gitos.api.content.Scope
+	0,  // 40: com.gitos.api.content.DeleteObjectRequest.digest:type_name -> com.gitos.api.content.Digest
+	1,  // 41: com.gitos.api.content.PutNamedRefRequest.scope:type_name -> com.gitos.api.content.Scope
+	0,  // 42: com.gitos.api.content.PutNamedRefRequest.target:type_name -> com.gitos.api.content.Digest
+	3,  // 43: com.gitos.api.content.PutNamedRefRequest.meta:type_name -> com.gitos.api.content.Metadata
+	6,  // 44: com.gitos.api.content.PutNamedRefResponse.ref:type_name -> com.gitos.api.content.NamedRef
+	1,  // 45: com.gitos.api.content.GetNamedRefRequest.scope:type_name -> com.gitos.api.content.Scope
+	6,  // 46: com.gitos.api.content.GetNamedRefResponse.ref:type_name -> com.gitos.api.content.NamedRef
+	1,  // 47: com.gitos.api.content.ListNamedRefsRequest.scope:type_name -> com.gitos.api.content.Scope
+	7,  // 48: com.gitos.api.content.ListNamedRefsRequest.page:type_name -> com.gitos.api.content.PageRequest
+	6,  // 49: com.gitos.api.content.ListNamedRefsResponse.refs:type_name -> com.gitos.api.content.NamedRef
 	1,  // 50: com.gitos.api.content.DeleteNamedRefRequest.scope:type_name -> com.gitos.api.content.Scope
-	9,  // 51: com.gitos.api.content.ContentService.BeginUpload:input_type -> com.gitos.api.content.BeginUploadRequest
-	11, // 52: com.gitos.api.content.ContentService.WriteChunk:input_type -> com.gitos.api.content.WriteChunkRequest
-	13, // 53: com.gitos.api.content.ContentService.CommitUpload:input_type -> com.gitos.api.content.CommitUploadRequest
-	15, // 54: com.gitos.api.content.ContentService.AbortUpload:input_type -> com.gitos.api.content.AbortUploadRequest
-	16, // 55: com.gitos.api.content.ContentService.PutObject:input_type -> com.gitos.api.content.PutObjectRequest
-	18, // 56: com.gitos.api.content.ContentService.GetObject:input_type -> com.gitos.api.content.GetObjectRequest
-	20, // 57: com.gitos.api.content.ContentService.HeadObject:input_type -> com.gitos.api.content.HeadObjectRequest
-	23, // 58: com.gitos.api.content.ContentService.ListObjects:input_type -> com.gitos.api.content.ListObjectsRequest
-	25, // 59: com.gitos.api.content.ContentService.DeleteObject:input_type -> com.gitos.api.content.DeleteObjectRequest
-	27, // 60: com.gitos.api.content.ContentService.PutNamedRef:input_type -> com.gitos.api.content.PutNamedRefRequest
-	29, // 61: com.gitos.api.content.ContentService.GetNamedRef:input_type -> com.gitos.api.content.GetNamedRefRequest
-	31, // 62: com.gitos.api.content.ContentService.ListNamedRefs:input_type -> com.gitos.api.content.ListNamedRefsRequest
-	33, // 63: com.gitos.api.content.ContentService.DeleteNamedRef:input_type -> com.gitos.api.content.DeleteNamedRefRequest
-	10, // 64: com.gitos.api.content.ContentService.BeginUpload:output_type -> com.gitos.api.content.BeginUploadResponse
-	12, // 65: com.gitos.api.content.ContentService.WriteChunk:output_type -> com.gitos.api.content.WriteChunkResponse
-	14, // 66: com.gitos.api.content.ContentService.CommitUpload:output_type -> com.gitos.api.content.CommitUploadResponse
-	38, // 67: com.gitos.api.content.ContentService.AbortUpload:output_type -> google.protobuf.Empty
-	17, // 68: com.gitos.api.content.ContentService.PutObject:output_type -> com.gitos.api.content.PutObjectResponse
-	19, // 69: com.gitos.api.content.ContentService.GetObject:output_type -> com.gitos.api.content.GetObjectChunk
-	21, // 70: com.gitos.api.content.ContentService.HeadObject:output_type -> com.gitos.api.content.HeadObjectResponse
-	24, // 71: com.gitos.api.content.ContentService.ListObjects:output_type -> com.gitos.api.content.ListObjectsResponse
-	26, // 72: com.gitos.api.content.ContentService.DeleteObject:output_type -> com.gitos.api.content.DeleteObjectResponse
-	28, // 73: com.gitos.api.content.ContentService.PutNamedRef:output_type -> com.gitos.api.content.PutNamedRefResponse
-	30, // 74: com.gitos.api.content.ContentService.GetNamedRef:output_type -> com.gitos.api.content.GetNamedRefResponse
-	32, // 75: com.gitos.api.content.ContentService.ListNamedRefs:output_type -> com.gitos.api.content.ListNamedRefsResponse
-	38, // 76: com.gitos.api.content.ContentService.DeleteNamedRef:output_type -> google.protobuf.Empty
+	8,  // 51: com.gitos.api.content.ContentService.BeginUpload:input_type -> com.gitos.api.content.BeginUploadRequest
+	10, // 52: com.gitos.api.content.ContentService.WriteChunk:input_type -> com.gitos.api.content.WriteChunkRequest
+	12, // 53: com.gitos.api.content.ContentService.CommitUpload:input_type -> com.gitos.api.content.CommitUploadRequest
+	14, // 54: com.gitos.api.content.ContentService.AbortUpload:input_type -> com.gitos.api.content.AbortUploadRequest
+	15, // 55: com.gitos.api.content.ContentService.PutObject:input_type -> com.gitos.api.content.PutObjectRequest
+	17, // 56: com.gitos.api.content.ContentService.GetObject:input_type -> com.gitos.api.content.GetObjectRequest
+	19, // 57: com.gitos.api.content.ContentService.HeadObject:input_type -> com.gitos.api.content.HeadObjectRequest
+	22, // 58: com.gitos.api.content.ContentService.ListObjects:input_type -> com.gitos.api.content.ListObjectsRequest
+	24, // 59: com.gitos.api.content.ContentService.DeleteObject:input_type -> com.gitos.api.content.DeleteObjectRequest
+	25, // 60: com.gitos.api.content.ContentService.PutNamedRef:input_type -> com.gitos.api.content.PutNamedRefRequest
+	27, // 61: com.gitos.api.content.ContentService.GetNamedRef:input_type -> com.gitos.api.content.GetNamedRefRequest
+	29, // 62: com.gitos.api.content.ContentService.ListNamedRefs:input_type -> com.gitos.api.content.ListNamedRefsRequest
+	31, // 63: com.gitos.api.content.ContentService.DeleteNamedRef:input_type -> com.gitos.api.content.DeleteNamedRefRequest
+	9,  // 64: com.gitos.api.content.ContentService.BeginUpload:output_type -> com.gitos.api.content.BeginUploadResponse
+	11, // 65: com.gitos.api.content.ContentService.WriteChunk:output_type -> com.gitos.api.content.WriteChunkResponse
+	13, // 66: com.gitos.api.content.ContentService.CommitUpload:output_type -> com.gitos.api.content.CommitUploadResponse
+	36, // 67: com.gitos.api.content.ContentService.AbortUpload:output_type -> google.protobuf.Empty
+	16, // 68: com.gitos.api.content.ContentService.PutObject:output_type -> com.gitos.api.content.PutObjectResponse
+	18, // 69: com.gitos.api.content.ContentService.GetObject:output_type -> com.gitos.api.content.GetObjectChunk
+	20, // 70: com.gitos.api.content.ContentService.HeadObject:output_type -> com.gitos.api.content.HeadObjectResponse
+	23, // 71: com.gitos.api.content.ContentService.ListObjects:output_type -> com.gitos.api.content.ListObjectsResponse
+	36, // 72: com.gitos.api.content.ContentService.DeleteObject:output_type -> google.protobuf.Empty
+	26, // 73: com.gitos.api.content.ContentService.PutNamedRef:output_type -> com.gitos.api.content.PutNamedRefResponse
+	28, // 74: com.gitos.api.content.ContentService.GetNamedRef:output_type -> com.gitos.api.content.GetNamedRefResponse
+	30, // 75: com.gitos.api.content.ContentService.ListNamedRefs:output_type -> com.gitos.api.content.ListNamedRefsResponse
+	36, // 76: com.gitos.api.content.ContentService.DeleteNamedRef:output_type -> google.protobuf.Empty
 	64, // [64:77] is the sub-list for method output_type
 	51, // [51:64] is the sub-list for method input_type
 	51, // [51:51] is the sub-list for extension type_name
@@ -2384,19 +2292,22 @@ func file_content_proto_init() {
 	if File_content_proto != nil {
 		return
 	}
-	file_content_proto_msgTypes[22].OneofWrappers = []any{
+	file_content_proto_msgTypes[8].OneofWrappers = []any{}
+	file_content_proto_msgTypes[12].OneofWrappers = []any{}
+	file_content_proto_msgTypes[15].OneofWrappers = []any{}
+	file_content_proto_msgTypes[21].OneofWrappers = []any{
 		(*ObjectLocator_Digest)(nil),
 		(*ObjectLocator_Name)(nil),
 	}
-	file_content_proto_msgTypes[23].OneofWrappers = []any{}
-	file_content_proto_msgTypes[31].OneofWrappers = []any{}
+	file_content_proto_msgTypes[22].OneofWrappers = []any{}
+	file_content_proto_msgTypes[29].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_content_proto_rawDesc), len(file_content_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   37,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
